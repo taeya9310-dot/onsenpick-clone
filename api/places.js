@@ -43,6 +43,7 @@ export default async function handler(req, res) {
           region: value(p['지역']),
           category: value(p['대분류']),
           subcategory: value(p['중분류']),
+          minorCategory: value(p['소분류']),
           note: value(p['메모']),
           map: value(p['구글맵']),
           notion: page.url || '',
