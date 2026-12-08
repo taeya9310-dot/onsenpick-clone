@@ -3,8 +3,9 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   const token = process.env.NOTION_API_KEY;
-  const dataSourceId = process.env.NOTION_DATA_SOURCE_ID || '429bd022-a005-4ab5-a411-1ee8c4c085c7';
-  if (!token) return res.status(503).json({ error: 'Notion integration is not configured' });
+  const configuredDataSourceId = process.env.NOTION_DATA_SOURCE_ID;
+  const databaseId = process.env.NOTION_DATABASE_ID || '429bd022-a005-4ab5-a411-1ee8c4c085c7';
+  if (!token) return res.status(503).json({ error: 'Notion integration is not configured: NOTION_API_KEY is missing' });
 
   const text = (items) => (items || []).map(x => x.plain_text || x.text?.content || '').join('');
   const value = (p) => {
@@ -19,6 +20,16 @@ export default async function handler(req, res) {
   };
 
   try {
+    let dataSourceId = configuredDataSourceId;
+    if (!dataSourceId) {
+      const databaseResponse = await fetch(`https://api.notion.com/v1/databases/${databaseId}`, {
+        headers: { Authorization: `Bearer ${token}`, 'Notion-Version': '2025-09-03' }
+      });
+      const database = await databaseResponse.json();
+      if (!databaseResponse.ok) return res.status(databaseResponse.status).json({ error: `Unable to retrieve Notion database: ${database.message || 'Unknown Notion API error'}` });
+      dataSourceId = database.data_sources?.[0]?.id;
+      if (!dataSourceId) return res.status(500).json({ error: 'No Notion data source is connected to the configured database' });
+    }
     const places = [];
     let cursor;
     do {
@@ -35,7 +46,8 @@ export default async function handler(req, res) {
       if (!response.ok) return res.status(response.status).json({ error: data.message || 'Notion API request failed' });
       for (const page of data.results || []) {
         const p = page.properties || {};
-        const name = value(p['이름']).replace(/\\/g, '');
+        const titleProperty = Object.values(p).find(property => property?.type === 'title');
+        const name = value(titleProperty).replace(/\\/g, '');
         if (!name) continue;
         places.push({
           id: page.id.replace(/-/g, ''),
@@ -43,6 +55,7 @@ export default async function handler(req, res) {
           region: value(p['지역']),
           category: value(p['대분류']),
           subcategory: value(p['중분류']),
+          minorCategory: value(p['소분류']),
           note: value(p['메모']),
           map: value(p['구글맵']),
           notion: page.url || '',
@@ -55,6 +68,7 @@ export default async function handler(req, res) {
     } while (cursor);
     return res.status(200).json({ places, count: places.length, source: 'notion', updatedAt: new Date().toISOString() });
   } catch (error) {
-    return res.status(500).json({ error: 'Unable to load Notion places' });
+    console.error('Notion places API error:', error);
+    return res.status(500).json({ error: error?.message || 'Unable to load Notion places' });
   }
 }
