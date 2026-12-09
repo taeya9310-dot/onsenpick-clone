@@ -15,17 +15,22 @@ header{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:
 .mapbox{display:flex;flex-direction:column;min-height:650px}.map-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}.map-head strong{font-size:13px}.map-actions{display:flex;gap:8px;flex-wrap:wrap}.map-actions a{font-size:10px;font-weight:800;color:var(--green);padding:7px 9px;border:1px solid #dce6dc;border-radius:7px}.map-frame{flex:1;min-height:540px;background:#f2f4ef;display:grid;place-items:center}.map-frame iframe{width:100%;height:100%;min-height:540px;border:0}.placeholder{text-align:center;padding:24px;color:var(--muted);font-size:12px;line-height:1.8}.selected{padding:13px 16px;border-top:1px solid var(--line)}.selected strong{font-size:13px}.selected p{font-size:11px;color:var(--muted);line-height:1.6;margin:6px 0 0}.empty{text-align:center;padding:35px 12px;color:var(--muted);font-size:12px}.footer{padding:24px 0 35px;color:var(--muted);font-size:10px;line-height:1.7}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.list{height:360px}.mapbox{min-height:480px}.map-frame,.map-frame iframe{min-height:390px}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}}
 @media(max-width:560px){.wrap{padding:0 14px}header{height:auto;min-height:62px;flex-wrap:wrap;padding:10px 0}nav{width:100%;justify-content:space-between;gap:8px;font-size:11px;border-top:1px solid var(--line);padding-top:8px}.hero{padding:26px 0 18px}.stats{gap:15px}.filters{padding:10px;gap:6px}.filters input,.filters select{padding:10px 8px;font-size:11px}.map-head{align-items:flex-start;flex-direction:column}.mapbox{min-height:440px}.map-frame,.map-frame iframe{min-height:350px}}
-</style>
+.filter-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.filter-search-row button{border:1px solid #dce6dc;border-radius:9px;background:#edf3ed;color:#315d48;font:inherit;font-size:12px;font-weight:800;padding:10px 16px;cursor:pointer;white-space:nowrap}.filter-search-row button:hover{background:#e3eee3}.filter-select-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.filter-search-row input{min-width:0;width:100%}@media(max-width:850px){.filters{display:flex;flex-direction:column}.filter-select-row{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.filter-search-row{grid-template-columns:minmax(0,1fr) auto}.filter-search-row button{padding:10px 12px;font-size:11px}.filter-select-row{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
 </head>
 <body><div class="wrap">
 <header><a class="logo" href="/">Tabi<span>.</span></a><nav><a href="/">홈</a><a href="/places.html">숙소·장소 리스트</a><a href="/map.html">통합 지도</a><a href="/compare.html">숙소 가격 비교</a></nav></header>
 <section class="hero"><div class="eyebrow">EXPLORE JAPAN ON THE MAP</div><h1>일본 여행 통합 지도</h1><p>Notion에 등록된 장소를 지역과 종류별로 찾아보고, 선택한 장소의 지도와 원문 정보를 확인하세요.</p><div class="stats"><div><b id="total">-</b><span>전체 장소</span></div><div><b id="regions">-</b><span>지역</span></div><div><b id="mapped">-</b><span>지도 링크</span></div></div></section>
 <section class="filters">
+<div class="filter-search-row">
 <input id="search" type="search" placeholder="장소명·지역·분류·메모 검색">
+<button id="reset" type="button">필터 초기화</button>
+</div>
+<div class="filter-select-row">
 <select id="region"><option value="">모든 지역</option></select>
 <select id="category"><option value="">모든 대분류</option></select>
 <select id="subcategory"><option value="">모든 중분류</option></select>
-<select id="minor"><option value="">모든 소분류</option></select><button id="reset" type="button" style="border:1px solid #dce6dc;border-radius:9px;background:#edf3ed;color:#315d48;font:inherit;font-size:12px;font-weight:800;padding:10px 14px;cursor:pointer">필터 초기화</button>
+<select id="minor"><option value="">모든 소분류</option></select>
+</div>
 </section>
 <main class="layout">
 <section class="results"><div class="results-head"><span>장소 검색 결과</span><b id="count">불러오는 중</b></div><div class="list" id="list"><div class="empty">Notion 장소 정보를 불러오고 있어요.</div></div></section>
