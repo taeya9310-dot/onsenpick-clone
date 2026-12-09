@@ -56,7 +56,7 @@ export default async function handler(req, res) {
           category: value(p['대분류']),
           subcategory: value(p['중분류']),
           minorCategory: value(p['소분류']),
-          note: value(p['메모']),
+          publicDetail: value(p[({ '숙소':'웹앱 공개용 상세정보 - 숙소', '식당':'웹앱 공개용 상세정보 - 식당', '관광지':'웹앱 공개용 상세정보 - 관광지', '카페':'웹앱 공개용 상세정보 - 카페', '쇼핑':'웹앱 공개용 상세정보 - 쇼핑', '렌터카':'웹앱 공개용 상세정보 - 렌터카' })[value(p['대분류'])] || '']),
           map: value(p['구글맵']),
           notion: page.url || '',
           photo: value(p['사진']),
