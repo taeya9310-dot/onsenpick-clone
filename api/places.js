@@ -59,9 +59,12 @@ export default async function handler(req, res) {
           ? legacyCategories.find(item => typeof item === 'string' && item.startsWith(`${mainCategory}_[`)) || ''
           : legacyCategories;
         const legacyPrefix = `${mainCategory}_[`;
-        const legacySubcategory = typeof legacyCategory === 'string' && legacyCategory.startsWith(legacyPrefix)
-          ? legacyCategory.slice(legacyPrefix.length).replace(/\\]$/, '')
+        const legacySubcategoryValue = typeof legacyCategory === 'string' && legacyCategory.startsWith(legacyPrefix)
+          ? legacyCategory.slice(legacyPrefix.length)
           : '';
+        const legacySubcategory = legacySubcategoryValue.endsWith(']')
+          ? legacySubcategoryValue.slice(0, -1)
+          : legacySubcategoryValue;
         const middleCategory = value(p['중분류']) || legacySubcategory;
         places.push({
           id: page.id.replace(/-/g, ''),
