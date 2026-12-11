@@ -40,7 +40,23 @@ export default async function handler(req, res) {
     const r=await fetch(`https://api.notion.com/v1/pages/${pageId}`,{headers});
     const p=await r.json();
     if(!r.ok) return res.status(r.status).json({error:p.message||'Notion page request failed'});
-    const blocks=await children(pageId);
-    return res.status(200).json({id:pageId,title:rich(p.properties?.이름?.title)||rich(p.properties?.Name?.title)||'숙소 상세',url:p.url,blocks});
+    const category = p.properties?.['대분류']?.select?.name || '';
+    const detailPropertyName = ({
+      '숙소': '웹앱 공개용 상세정보 - 숙소',
+      '식당': '웹앱 공개용 상세정보 - 식당',
+      '관광지': '웹앱 공개용 상세정보 - 관광지',
+      '카페': '웹앱 공개용 상세정보 - 카페',
+      '쇼핑': '웹앱 공개용 상세정보 - 쇼핑',
+      '렌터카': '웹앱 공개용 상세정보 - 렌터카'
+    })[category];
+    const detailProperty = detailPropertyName ? p.properties?.[detailPropertyName] : null;
+    const publicDetail = rich(detailProperty?.rich_text || detailProperty?.title || []);
+    return res.status(200).json({
+      id: pageId,
+      title: rich(p.properties?.이름?.title) || rich(p.properties?.Name?.title) || '장소 상세',
+      url: p.url,
+      category,
+      publicDetail
+    });
   } catch(e) { return res.status(500).json({error:e.message||'Unable to load lodging detail'}); }
 }
