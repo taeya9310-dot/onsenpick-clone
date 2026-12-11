@@ -54,12 +54,18 @@ export default async function handler(req, res) {
         const mainCategory = Array.isArray(rawMainCategory)
           ? (rawMainCategory.find(item => supportedCategories.includes(item)) || rawMainCategory[0] || '')
           : rawMainCategory;
+        const legacyCategory = value(p['카테고리']);
+        const legacyPrefix = `${mainCategory}_[`;
+        const legacySubcategory = typeof legacyCategory === 'string' && legacyCategory.startsWith(legacyPrefix)
+          ? legacyCategory.slice(legacyPrefix.length).replace(/\\]$/, '')
+          : '';
+        const middleCategory = value(p['중분류']) || legacySubcategory;
         places.push({
           id: page.id.replace(/-/g, ''),
           name,
           region: value(p['지역']),
           category: mainCategory,
-          subcategory: value(p['중분류']),
+          subcategory: middleCategory,
           minorCategory: value(p['소분류']),
           note: value(p['메모']),
           publicDetail: value(p[({
