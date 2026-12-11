@@ -54,7 +54,10 @@ export default async function handler(req, res) {
         const mainCategory = Array.isArray(rawMainCategory)
           ? (rawMainCategory.find(item => supportedCategories.includes(item)) || rawMainCategory[0] || '')
           : rawMainCategory;
-        const legacyCategory = value(p['카테고리']);
+        const legacyCategories = value(p['카테고리']);
+        const legacyCategory = Array.isArray(legacyCategories)
+          ? legacyCategories.find(item => typeof item === 'string' && item.startsWith(`${mainCategory}_[`)) || ''
+          : legacyCategories;
         const legacyPrefix = `${mainCategory}_[`;
         const legacySubcategory = typeof legacyCategory === 'string' && legacyCategory.startsWith(legacyPrefix)
           ? legacyCategory.slice(legacyPrefix.length).replace(/\\]$/, '')
