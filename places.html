@@ -19,26 +19,26 @@ function renderPublicDetail(markdown){
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const inline=value=>{
     let html=escapeHtml(value);
-    html=html.replace(/\\[([^\\]]+)\\]\\(<?(https:\\/\\/[^)>\\s]+)>?\\)/g,(_,label,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
-    html=html.replace(/\\*\\*(.+?)\\*\\*/g,'<strong>$1</strong>');
-    html=html.replace(/(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)/g,'<em>$1</em>');
-    html=html.replace(/&lt;(\\/?)(b|strong)&gt;/gi,'<$1strong>').replace(/&lt;(\\/?)(i|em)&gt;/gi,'<$1em>').replace(/&lt;br\\s*\\/?&gt;/gi,'<br>');
+    html=html.replace(/\[([^\]]+)\]\(<?(https:\/\/[^)>\s]+)>?\)/g,(_,label,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
+    html=html.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+    html=html.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g,'<em>$1</em>');
+    html=html.replace(/&lt;(\/?)(b|strong)&gt;/gi,'<$1strong>').replace(/&lt;(\/?)(i|em)&gt;/gi,'<$1em>').replace(/&lt;br\s*\/?&gt;/gi,'<br>');
     return html;
   };
-  const lines=String(markdown||'').replace(/\\r\\n?/g,'\\n').split('\\n');
+  const lines=String(markdown||'').replace(/\r\n?/g,'\n').split('\n');
   const blocks=[];let paragraph=[];let listType='';let listItems=[];
   const flushParagraph=()=>{if(paragraph.length){blocks.push('<p>'+paragraph.map(inline).join('<br>')+'</p>');paragraph=[];}};
   const flushList=()=>{if(listItems.length){const tag=listType==='ol'?'ol':'ul';blocks.push('<'+tag+'>'+listItems.map(item=>'<li>'+inline(item)+'</li>').join('')+'</'+tag+'>');listItems=[];listType='';}};
   for(const rawLine of lines){
     const line=rawLine.trim();
     if(!line){flushParagraph();flushList();continue;}
-    const heading=line.match(/^(#{1,3})\\s+(.+)$/);
-    const bullet=line.match(/^[-*]\\s+(.+)$/);
-    const numbered=line.match(/^\\d+[.)]\\s+(.+)$/);
+    const heading=line.match(/^(#{1,3})\s+(.+)$/);
+    const bullet=line.match(/^[-*]\s+(.+)$/);
+    const numbered=line.match(/^\d+[.)]\s+(.+)$/);
     if(heading){flushParagraph();flushList();const level=heading[1].length;const tag=level===1?'h3':level===2?'h4':'h4';blocks.push('<'+tag+'>'+inline(heading[2])+'</'+tag+'>');continue;}
     if(bullet||numbered){flushParagraph();const nextType=numbered?'ol':'ul';if(listType&&listType!==nextType)flushList();listType=nextType;listItems.push((bullet||numbered)[1]);continue;}
     if(/^---+$/.test(line)){flushParagraph();flushList();blocks.push('<hr>');continue;}
-    const quote=line.match(/^>\\s?(.*)$/);if(quote){flushParagraph();flushList();blocks.push('<blockquote>'+inline(quote[1])+'</blockquote>');continue;}
+    const quote=line.match(/^>\s?(.*)$/);if(quote){flushParagraph();flushList();blocks.push('<blockquote>'+inline(quote[1])+'</blockquote>');continue;}
     flushList();paragraph.push(rawLine);
   }
   flushParagraph();flushList();
