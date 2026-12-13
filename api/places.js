@@ -66,28 +66,38 @@ export default async function handler(req, res) {
           ? legacySubcategoryValue.slice(0, -1)
           : legacySubcategoryValue;
         const middleCategory = value(p['중분류']) || legacySubcategory;
-        places.push({
-          id: page.id.replace(/-/g, ''),
-          name,
-          region: value(p['지역']),
-          category: mainCategory,
-          subcategory: middleCategory,
-          minorCategory: value(p['소분류']),
-          note: value(p['메모']),
-          publicDetail: value(p[({
-            '숙소': '웹앱 공개용 상세정보 - 숙소',
-            '식당': '웹앱 공개용 상세정보 - 식당',
-            '관광지': '웹앱 공개용 상세정보 - 관광지',
-            '카페': '웹앱 공개용 상세정보 - 카페',
-            '쇼핑': '웹앱 공개용 상세정보 - 쇼핑',
-            '렌터카': '웹앱 공개용 상세정보 - 렌터카'
-          })[mainCategory] || '']),
-          map: value(p['구글맵']),
-          notion: page.url || '',
-          photo: value(p['사진']),
-          tags: value(p['태그']),
-          saved: value(p['저장일'])
-        });
+        const publicDetailProperty = ({
+        '숙소': '웹앱 공개용 상세정보 - 숙소',
+        '식당': '웹앱 공개용 상세정보 - 식당',
+        '관광지': '웹앱 공개용 상세정보 - 관광지',
+        '카페': '웹앱 공개용 상세정보 - 카페',
+        '쇼핑': '웹앱 공개용 상세정보 - 쇼핑',
+        '렌터카': '웹앱 공개용 상세정보 - 렌터카'
+      })[mainCategory] || '';
+      const publicDetail = value(p[publicDetailProperty]);
+      const publicSummarySource = publicDetail
+        .replace(/\r/g, '')
+        .replace(/^#{1,6}\s*/gm, '')
+        .replace(/\[([^\]]+)\]\(<?https:\/\/[^)>]+>?\)/g, '$1')
+        .replace(/^\s*[-+]\s+/gm, '')
+        .replace(/[>*_`]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const publicSummary = publicSummarySource.length > 132
+        ? publicSummarySource.slice(0, 129).trimEnd() + '…'
+        : publicSummarySource;
+      places.push({
+        id: page.id.replace(/-/g, ''),
+        name,
+        region: value(p['지역']),
+        category: mainCategory,
+        subcategory: middleCategory,
+        minorCategory: value(p['소분류']),
+        publicSummary,
+        map: value(p['구글맵']),
+        tags: value(p['태그']),
+        saved: value(p['저장일'])
+      });
       }
       cursor = data.has_more ? data.next_cursor : null;
     } while (cursor);
