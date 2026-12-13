@@ -57,7 +57,6 @@ export default async function handler(req, res) {
     return res.status(200).json({
       id: pageId,
       title: propertyValue(titleProperty) || '장소 상세',
-      url: page.url || '',
       category,
       publicDetail
     });
