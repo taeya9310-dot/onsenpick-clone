@@ -99,6 +99,9 @@ export default async function handler(req, res) {
         saved: value(p['저장일'])
       });
       }
+      if (data.has_more && !data.next_cursor) {
+        return res.status(502).json({ error: 'Notion pagination returned has_more without next_cursor; refusing to return an incomplete place list' });
+      }
       cursor = data.has_more ? data.next_cursor : null;
     } while (cursor);
     return res.status(200).json({ places, count: places.length, source: 'notion', updatedAt: new Date().toISOString() });
