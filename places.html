@@ -19,7 +19,7 @@ function renderPublicDetail(markdown){
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const inline=value=>{
     let html=escapeHtml(value);
-    html=html.replace(/\[([^\]]+)\]\(<?(https:\/\/[^)>\s]+)>?\)/g,(_,label,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
+    html=html.replace(/\[([^\]]+)\]\((?:&lt;)?(https:\/\/[^)\s]+?)(?:&gt;)?\)/g,(_,label,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
     html=html.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
     html=html.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g,'<em>$1</em>');
     html=html.replace(/&lt;(\/?)(b|strong)&gt;/gi,'<$1strong>').replace(/&lt;(\/?)(i|em)&gt;/gi,'<$1em>').replace(/&lt;br\s*\/?&gt;/gi,'<br>');
