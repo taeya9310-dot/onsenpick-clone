@@ -37,10 +37,10 @@ export default async function handler(req, res) {
     const pages = [];
     let cursor;
     do {
-      const response = await fetch(`https://api.notion.com/v1/data_sources/${dataSourceId}/query`, {
+      const response = await fetch('https://api.notion.com/v1/data_sources/' + dataSourceId + '/query', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: 'Bearer ' + token,
           'Notion-Version': '2025-09-03',
           'Content-Type': 'application/json'
         },
@@ -79,7 +79,7 @@ export default async function handler(req, res) {
     for (const page of pages) {
       const p = page.properties || {};
       const titleProperty = Object.values(p).find(property => property?.type === 'title');
-      const name = value(titleProperty).replace(/\\\\/g, '');
+      const name = value(titleProperty).replace(/\\/g, '');
       if (!name) continue;
       const rawMainCategory = value(p['대분류']);
       const supportedCategories = ['숙소', '식당', '관광지', '카페', '쇼핑', '렌터카'];
@@ -87,10 +87,10 @@ export default async function handler(req, res) {
         ? (rawMainCategory.find(item => supportedCategories.includes(item)) || rawMainCategory[0] || '')
         : rawMainCategory;
       const legacyCategories = value(p['카테고리']);
+      const legacyPrefix = mainCategory + '_[';
       const legacyCategory = Array.isArray(legacyCategories)
-        ? legacyCategories.find(item => typeof item === 'string' && item.startsWith(`${mainCategory}_[`)) || ''
+        ? legacyCategories.find(item => typeof item === 'string' && item.startsWith(legacyPrefix)) || ''
         : legacyCategories;
-      const legacyPrefix = `${mainCategory}_[`;
       const legacySubcategoryValue = typeof legacyCategory === 'string' && legacyCategory.startsWith(legacyPrefix)
         ? legacyCategory.slice(legacyPrefix.length)
         : '';
@@ -108,12 +108,12 @@ export default async function handler(req, res) {
       })[mainCategory] || '';
       const publicDetail = value(p[publicDetailProperty]);
       const publicSummarySource = publicDetail
-        .replace(/\\r/g, '')
-        .replace(/^#{1,6}\\s*/gm, '')
-        .replace(/\\[([^\\]]+)\\]\\(<?https:\\/\\/[^)>]+>?\\)/g, '$1')
-        .replace(/^\\s*[-+]\\s+/gm, '')
-        .replace(/[>*_`]/g, '')
-        .replace(/\\s+/g, ' ')
+        .replace(/\r/g, '')
+        .replace(/^#{1,6}\s*/gm, '')
+        .replace(/\[([^\]]+)\]\(<?https:\/\/[^)>]+>?\)/g, '$1')
+        .replace(/^\s*[-+]\s+/gm, '')
+        .replace(/[>*_\x60]/g, '')
+        .replace(/\s+/g, ' ')
         .trim();
       const publicSummary = publicSummarySource.length > 132
         ? publicSummarySource.slice(0, 129).trimEnd() + '…'
