@@ -51,7 +51,15 @@ function renderPublicDetail(markdown){
     html=html.replace(/\[([^\]]+)\]\((?:&lt;)?(https:\/\/[^)\s]+?)(?:&gt;)?\)/g,(_,label,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
     html=html.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
     html=html.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g,'<em>$1</em>');
-    return html;
+    // Turn plain HTTPS source URLs into links without touching generated HTML attributes.
+    return html.split(/(<[^>]+>)/g).map(part=>{
+      if(part.startsWith('<'))return part;
+      return part.replace(/https:\/\/[^\\s<]+/g,raw=>{
+        let url=raw,trailing='';
+        while(/[.,;:!?)}\\]]$/.test(url)){trailing=url.slice(-1)+trailing;url=url.slice(0,-1)}
+        return '<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+url+'</a>'+trailing;
+      });
+    }).join('');
   };
   const source=String(markdown||'').replace(/\r\n?/g,'\n').replace(/\\r/g,'').replace(/\\n/g,'\n');
   const lines=source.split('\n'),out=[];
