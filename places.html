@@ -25,7 +25,7 @@ function renderPublicDetail(markdown){
     html=html.replace(/&lt;(\/?)(b|strong)&gt;/gi,'<$1strong>').replace(/&lt;(\/?)(i|em)&gt;/gi,'<$1em>').replace(/&lt;br\s*\/?&gt;/gi,'<br>');
     return html;
   };
-  const lines=String(markdown||'').replace(/\r\n?/g,'\n').split('\n');
+  const lines=String(markdown||'').replace(/\r\n?/g,'\n').replace(/\\r/g,'').replace(/\\n/g,'\n').split('\n');
   const blocks=[];let paragraph=[];let listType='';let listItems=[];
   const flushParagraph=()=>{if(paragraph.length){blocks.push('<p>'+paragraph.map(inline).join('<br>')+'</p>');paragraph=[];}};
   const flushList=()=>{if(listItems.length){const tag=listType==='ol'?'ol':'ul';blocks.push('<'+tag+'>'+listItems.map(item=>'<li>'+inline(item)+'</li>').join('')+'</'+tag+'>');listItems=[];listType='';}};
