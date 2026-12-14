@@ -5,7 +5,7 @@ export default async function handler(req, res) {
   const token = process.env.NOTION_API_KEY;
   const configuredDataSourceId = process.env.NOTION_DATA_SOURCE_ID;
   const databaseId = process.env.NOTION_DATABASE_ID || '429bd022-a005-4ab5-a411-1ee8c4c085c7';
-  if (!token) return res.status(503).json({ error: 'Notion integration is not configured: NOTION_API_KEY is missing' });
+  if (!token) return res.status(503).json({ error: '장소 목록 서비스를 일시적으로 사용할 수 없습니다.', code: 'SERVICE_UNAVAILABLE' });
 
   const text = (items) => (items || []).map(x => x.plain_text || x.text?.content || '').join('');
   const value = (p) => {
@@ -25,10 +25,10 @@ export default async function handler(req, res) {
       const databaseResponse = await fetch(`https://api.notion.com/v1/databases/${databaseId}`, {
         headers: { Authorization: `Bearer ${token}`, 'Notion-Version': '2025-09-03' }
       });
-      const database = await databaseResponse.json();
-      if (!databaseResponse.ok) return res.status(databaseResponse.status).json({ error: `Unable to retrieve Notion database: ${database.message || 'Unknown Notion API error'}` });
+      const database = await databaseResponse.json().catch(() => ({}));
+      if (!databaseResponse.ok) { console.error('Notion database lookup upstream status:', databaseResponse.status); return res.status(databaseResponse.status === 429 ? 503 : 502).json({ error: '장소 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', code: 'UPSTREAM_ERROR' }); }
       dataSourceId = database.data_sources?.[0]?.id;
-      if (!dataSourceId) return res.status(500).json({ error: 'No Notion data source is connected to the configured database' });
+      if (!dataSourceId) return res.status(502).json({ error: '장소 목록 데이터 연결을 확인할 수 없습니다.', code: 'DATA_SOURCE_UNAVAILABLE' });
     }
     const places = [];
     let cursor;
@@ -40,10 +40,11 @@ export default async function handler(req, res) {
           'Notion-Version': '2025-09-03',
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) })
+        body: JSON.stringify({ page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) }),
+        signal: AbortSignal.timeout(15000)
       });
-      const data = await response.json();
-      if (!response.ok) return res.status(response.status).json({ error: data.message || 'Notion API request failed' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { console.error('Notion places query upstream status:', response.status); return res.status(response.status === 429 ? 503 : 502).json({ error: '장소 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', code: response.status === 429 ? 'UPSTREAM_RATE_LIMIT' : 'UPSTREAM_ERROR' }); }
       for (const page of data.results || []) {
         const p = page.properties || {};
         const titleProperty = Object.values(p).find(property => property?.type === 'title');
@@ -99,14 +100,15 @@ export default async function handler(req, res) {
         saved: value(p['저장일'])
       });
       }
-      if (data.has_more && !data.next_cursor) {
+      if (data.has_more && (!data.next_cursor || data.next_cursor === cursor)) {
         return res.status(502).json({ error: 'Notion pagination returned has_more without next_cursor; refusing to return an incomplete place list' });
       }
       cursor = data.has_more ? data.next_cursor : null;
     } while (cursor);
     return res.status(200).json({ places, count: places.length, source: 'notion', updatedAt: new Date().toISOString() });
   } catch (error) {
-    console.error('Notion places API error:', error);
-    return res.status(500).json({ error: error?.message || 'Unable to load Notion places' });
+    console.error('Notion places API error:', error?.name || 'UnknownError');
+    const timeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+    return res.status(timeout ? 504 : 502).json({ error: timeout ? '장소 목록 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.' : '장소 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', code: timeout ? 'UPSTREAM_TIMEOUT' : 'PLACES_LOAD_FAILED' });
   }
 }
