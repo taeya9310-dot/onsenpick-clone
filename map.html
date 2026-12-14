@@ -51,6 +51,8 @@ function renderPublicDetail(markdown){
     html=html.replace(/\[([^\]]+)\]\((?:&lt;)?(https:\/\/[^)\s]+?)(?:&gt;)?\)/g,(_,label,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+'</a>');
     html=html.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
     html=html.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g,'<em>$1</em>');
+    // Safely render the limited inline HTML used by existing Notion detail fields.
+    html=html.replace(/&lt;(\/?)(b|strong)&gt;/gi,'<$1strong>').replace(/&lt;(\/?)(i|em)&gt;/gi,'<$1em>').replace(/&lt;br\s*\/?&gt;/gi,'<br>');
     // Linkify plain HTTPS URLs in text nodes only; preserve trailing punctuation.
     return html.split(/(<[^>]+>)/g).map(part=>{
       if(part.startsWith('<'))return part;
