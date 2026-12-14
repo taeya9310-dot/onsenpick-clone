@@ -23,7 +23,8 @@ export default async function handler(req, res) {
     let dataSourceId = configuredDataSourceId;
     if (!dataSourceId) {
       const databaseResponse = await fetch(`https://api.notion.com/v1/databases/${databaseId}`, {
-        headers: { Authorization: `Bearer ${token}`, 'Notion-Version': '2025-09-03' }
+        headers: { Authorization: `Bearer ${token}`, 'Notion-Version': '2025-09-03' },
+        signal: AbortSignal.timeout(12000)
       });
       const database = await databaseResponse.json().catch(() => ({}));
       if (!databaseResponse.ok) { console.error('Notion database lookup upstream status:', databaseResponse.status); return res.status(databaseResponse.status === 429 ? 503 : 502).json({ error: '장소 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', code: 'UPSTREAM_ERROR' }); }
