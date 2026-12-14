@@ -5,8 +5,8 @@ export default async function handler(req, res) {
 
   const token = process.env.NOTION_API_KEY;
   const pageId = String(req.query.id || '').replace(/-/g, '');
-  if (!token) return res.status(503).json({ error: 'Notion integration is not configured' });
-  if (!/^[a-f0-9]{32}$/i.test(pageId)) return res.status(400).json({ error: 'Invalid page id' });
+  if (!token) return res.status(503).json({ error: '상세정보 서비스를 일시적으로 사용할 수 없습니다.', code: 'SERVICE_UNAVAILABLE' });
+  if (!/^[a-f0-9]{32}$/i.test(pageId)) return res.status(400).json({ error: '잘못된 장소 식별자입니다.', code: 'INVALID_PLACE_ID' });
 
   // Keep the page lookup on the same Notion API version as the places list API.
   const headers = {
@@ -33,9 +33,14 @@ export default async function handler(req, res) {
   };
 
   try {
-    const response = await fetch(`https://api.notion.com/v1/pages/${pageId}`, { headers });
-    const page = await response.json();
-    if (!response.ok) return res.status(response.status).json({ error: page.message || 'Notion page request failed' });
+    const response = await fetch(`https://api.notion.com/v1/pages/${pageId}`, { headers, signal: AbortSignal.timeout(12000) });
+    const page = await response.json().catch(() => ({}));
+    if (response.status === 404) return res.status(404).json({ error: '장소 정보를 찾을 수 없습니다.', code: 'PLACE_NOT_FOUND' });
+    if (!response.ok) {
+      const limited = response.status === 429;
+      console.error('Notion place detail upstream status:', response.status);
+      return res.status(limited ? 503 : 502).json({ error: limited ? '요청이 많아 상세정보를 잠시 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.' : '상세정보 서버와 연결되지 않았습니다. 잠시 후 다시 시도해 주세요.', code: limited ? 'UPSTREAM_RATE_LIMIT' : 'UPSTREAM_ERROR' });
+    }
 
     const properties = page.properties || {};
     const legacyCategory = propertyValue(properties['카테고리']);
@@ -61,7 +66,8 @@ export default async function handler(req, res) {
       publicDetail
     });
   } catch (error) {
-    console.error('Notion place detail API error:', error);
-    return res.status(500).json({ error: error?.message || 'Unable to load place detail' });
+    console.error('Notion place detail API error:', error?.name || 'UnknownError');
+    const timeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+    return res.status(timeout ? 504 : 502).json({ error: timeout ? '상세정보 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.' : '상세정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', code: timeout ? 'UPSTREAM_TIMEOUT' : 'DETAIL_LOAD_FAILED' });
   }
 }
