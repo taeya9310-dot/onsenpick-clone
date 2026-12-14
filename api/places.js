@@ -2,9 +2,23 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+
   const token = process.env.NOTION_API_KEY;
-  const configuredDataSourceId = process.env.NOTION_DATA_SOURCE_ID;
-  const databaseId = process.env.NOTION_DATABASE_ID || '429bd022-a005-4ab5-a411-1ee8c4c085c7';
+  const configuredIds = (process.env.NOTION_DATA_SOURCE_IDS || '')
+    .split(',')
+    .map(id => id.trim())
+    .filter(Boolean);
+  // Six independent category databases are now the source of truth.
+  // The legacy NOTION_DATABASE_ID / NOTION_DATA_SOURCE_ID values are intentionally not used.
+  const defaultDataSourceIds = [
+    '4368c7ea-e0ca-815b-be32-000b7aa62994', // 숙소
+    '4368c7ea-e0ca-81ec-ab14-000b2a7d1548', // 식당
+    '4368c7ea-e0ca-811b-a9c7-000b50ef6acd', // 관광지
+    '4368c7ea-e0ca-8123-89ed-000b434a42ff', // 카페
+    '4368c7ea-e0ca-8150-812e-000baf9e9b6a', // 쇼핑
+    '4368c7ea-e0ca-8190-ab4c-000b083c923e'  // 렌터카
+  ];
+  const dataSourceIds = configuredIds.length === 6 ? configuredIds : defaultDataSourceIds;
   if (!token) return res.status(503).json({ error: '장소 목록 서비스를 일시적으로 사용할 수 없습니다.', code: 'SERVICE_UNAVAILABLE' });
 
   const text = (items) => (items || []).map(x => x.plain_text || x.text?.content || '').join('');
@@ -19,19 +33,8 @@ export default async function handler(req, res) {
     return '';
   };
 
-  try {
-    let dataSourceId = configuredDataSourceId;
-    if (!dataSourceId) {
-      const databaseResponse = await fetch(`https://api.notion.com/v1/databases/${databaseId}`, {
-        headers: { Authorization: `Bearer ${token}`, 'Notion-Version': '2025-09-03' },
-        signal: AbortSignal.timeout(12000)
-      });
-      const database = await databaseResponse.json().catch(() => ({}));
-      if (!databaseResponse.ok) { console.error('Notion database lookup upstream status:', databaseResponse.status); return res.status(databaseResponse.status === 429 ? 503 : 502).json({ error: '장소 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', code: 'UPSTREAM_ERROR' }); }
-      dataSourceId = database.data_sources?.[0]?.id;
-      if (!dataSourceId) return res.status(502).json({ error: '장소 목록 데이터 연결을 확인할 수 없습니다.', code: 'DATA_SOURCE_UNAVAILABLE' });
-    }
-    const places = [];
+  async function queryDataSource(dataSourceId) {
+    const pages = [];
     let cursor;
     do {
       const response = await fetch(`https://api.notion.com/v1/data_sources/${dataSourceId}/query`, {
@@ -45,30 +48,57 @@ export default async function handler(req, res) {
         signal: AbortSignal.timeout(15000)
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) { console.error('Notion places query upstream status:', response.status); return res.status(response.status === 429 ? 503 : 502).json({ error: '장소 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', code: response.status === 429 ? 'UPSTREAM_RATE_LIMIT' : 'UPSTREAM_ERROR' }); }
-      for (const page of data.results || []) {
-        const p = page.properties || {};
-        const titleProperty = Object.values(p).find(property => property?.type === 'title');
-        const name = value(titleProperty).replace(/\\/g, '');
-        if (!name) continue;
-        const rawMainCategory = value(p['대분류']);
-        const supportedCategories = ['숙소', '식당', '관광지', '카페', '쇼핑', '렌터카'];
-        const mainCategory = Array.isArray(rawMainCategory)
-          ? (rawMainCategory.find(item => supportedCategories.includes(item)) || rawMainCategory[0] || '')
-          : rawMainCategory;
-        const legacyCategories = value(p['카테고리']);
-        const legacyCategory = Array.isArray(legacyCategories)
-          ? legacyCategories.find(item => typeof item === 'string' && item.startsWith(`${mainCategory}_[`)) || ''
-          : legacyCategories;
-        const legacyPrefix = `${mainCategory}_[`;
-        const legacySubcategoryValue = typeof legacyCategory === 'string' && legacyCategory.startsWith(legacyPrefix)
-          ? legacyCategory.slice(legacyPrefix.length)
-          : '';
-        const legacySubcategory = legacySubcategoryValue.endsWith(']')
-          ? legacySubcategoryValue.slice(0, -1)
-          : legacySubcategoryValue;
-        const middleCategory = value(p['중분류']) || legacySubcategory;
-        const publicDetailProperty = ({
+      if (!response.ok) {
+        const error = new Error('Notion data source query failed');
+        error.status = response.status;
+        throw error;
+      }
+      pages.push(...(data.results || []));
+      if (data.has_more && (!data.next_cursor || data.next_cursor === cursor)) {
+        throw new Error('Notion pagination returned has_more without next_cursor; refusing to return an incomplete place list');
+      }
+      cursor = data.has_more ? data.next_cursor : null;
+    } while (cursor);
+    return pages;
+  }
+
+  try {
+    // Keep concurrency limited to reduce the chance of Notion API rate limiting.
+    const pageGroups = new Array(dataSourceIds.length);
+    let nextIndex = 0;
+    const worker = async () => {
+      while (nextIndex < dataSourceIds.length) {
+        const index = nextIndex++;
+        pageGroups[index] = await queryDataSource(dataSourceIds[index]);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(3, dataSourceIds.length) }, () => worker()));
+    const pages = pageGroups.flat();
+    const places = [];
+
+    for (const page of pages) {
+      const p = page.properties || {};
+      const titleProperty = Object.values(p).find(property => property?.type === 'title');
+      const name = value(titleProperty).replace(/\\\\/g, '');
+      if (!name) continue;
+      const rawMainCategory = value(p['대분류']);
+      const supportedCategories = ['숙소', '식당', '관광지', '카페', '쇼핑', '렌터카'];
+      const mainCategory = Array.isArray(rawMainCategory)
+        ? (rawMainCategory.find(item => supportedCategories.includes(item)) || rawMainCategory[0] || '')
+        : rawMainCategory;
+      const legacyCategories = value(p['카테고리']);
+      const legacyCategory = Array.isArray(legacyCategories)
+        ? legacyCategories.find(item => typeof item === 'string' && item.startsWith(`${mainCategory}_[`)) || ''
+        : legacyCategories;
+      const legacyPrefix = `${mainCategory}_[`;
+      const legacySubcategoryValue = typeof legacyCategory === 'string' && legacyCategory.startsWith(legacyPrefix)
+        ? legacyCategory.slice(legacyPrefix.length)
+        : '';
+      const legacySubcategory = legacySubcategoryValue.endsWith(']')
+        ? legacySubcategoryValue.slice(0, -1)
+        : legacySubcategoryValue;
+      const middleCategory = value(p['중분류']) || legacySubcategory;
+      const publicDetailProperty = ({
         '숙소': '웹앱 공개용 상세정보 - 숙소',
         '식당': '웹앱 공개용 상세정보 - 식당',
         '관광지': '웹앱 공개용 상세정보 - 관광지',
@@ -78,12 +108,12 @@ export default async function handler(req, res) {
       })[mainCategory] || '';
       const publicDetail = value(p[publicDetailProperty]);
       const publicSummarySource = publicDetail
-        .replace(/\r/g, '')
-        .replace(/^#{1,6}\s*/gm, '')
-        .replace(/\[([^\]]+)\]\(<?https:\/\/[^)>]+>?\)/g, '$1')
-        .replace(/^\s*[-+]\s+/gm, '')
+        .replace(/\\r/g, '')
+        .replace(/^#{1,6}\\s*/gm, '')
+        .replace(/\\[([^\\]]+)\\]\\(<?https:\\/\\/[^)>]+>?\\)/g, '$1')
+        .replace(/^\\s*[-+]\\s+/gm, '')
         .replace(/[>*_`]/g, '')
-        .replace(/\s+/g, ' ')
+        .replace(/\\s+/g, ' ')
         .trim();
       const publicSummary = publicSummarySource.length > 132
         ? publicSummarySource.slice(0, 129).trimEnd() + '…'
@@ -100,16 +130,18 @@ export default async function handler(req, res) {
         tags: value(p['태그']),
         saved: value(p['저장일'])
       });
-      }
-      if (data.has_more && (!data.next_cursor || data.next_cursor === cursor)) {
-        return res.status(502).json({ error: 'Notion pagination returned has_more without next_cursor; refusing to return an incomplete place list' });
-      }
-      cursor = data.has_more ? data.next_cursor : null;
-    } while (cursor);
+    }
+
     return res.status(200).json({ places, count: places.length, source: 'notion', updatedAt: new Date().toISOString() });
   } catch (error) {
     console.error('Notion places API error:', error?.name || 'UnknownError');
+    if (error?.status === 429) {
+      return res.status(503).json({ error: '요청이 많아 장소 목록을 잠시 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.', code: 'UPSTREAM_RATE_LIMIT' });
+    }
     const timeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
-    return res.status(timeout ? 504 : 502).json({ error: timeout ? '장소 목록 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.' : '장소 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', code: timeout ? 'UPSTREAM_TIMEOUT' : 'PLACES_LOAD_FAILED' });
+    return res.status(timeout ? 504 : 502).json({
+      error: timeout ? '장소 목록 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.' : '장소 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
+      code: timeout ? 'UPSTREAM_TIMEOUT' : 'PLACES_LOAD_FAILED'
+    });
   }
 }
