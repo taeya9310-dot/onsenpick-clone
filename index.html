@@ -85,17 +85,10 @@ footer{background:#292c27;color:#eeeae1;padding:34px 0;font-size:11px}.footer-in
   .top-info-row .notice{width:100%}
 }
 
-/* 엔화 금액 입력칸 가로 길이 절반으로 축소 */
-.fx-input-row input{width:50%;flex:0 0 50%}
-
-/* JPY 표기를 입력창 오른쪽 끝에 정렬 */
-.fx-input-row{width:100%}
-.fx-input-row strong{margin-left:auto;text-align:right}
-
-/* 이미지 기준 배치: JPY는 입력줄 오른쪽, 환율은 다음 줄 왼쪽 */
-.fx-input-row{display:flex;align-items:center;gap:8px;width:100%}
-.fx-input-row input{width:50%;flex:0 0 50%}
-.fx-input-row strong{margin-left:auto;text-align:right;flex:0 0 auto}
+/* 회색 엔화 계산기 내부만 이미지 기준으로 배치 */
+.fx-converter .fx-input-row{display:flex;align-items:center;gap:8px;width:100%}
+.fx-converter .fx-input-row input{width:50%;flex:0 0 50%}
+.fx-converter .fx-input-row strong{margin-left:auto;text-align:right;flex:0 0 auto}
 .fx-converter .fx-rate{display:block;text-align:left;margin:7px 0 2px;font-size:clamp(22px,2.8vw,28px)}
 
 </style>
