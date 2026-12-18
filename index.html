@@ -92,6 +92,12 @@ footer{background:#292c27;color:#eeeae1;padding:34px 0;font-size:11px}.footer-in
 .fx-input-row{width:100%}
 .fx-input-row strong{margin-left:auto;text-align:right}
 
+/* 엔화 입력줄: JPY는 입력창 바로 옆, 환율 표시는 같은 줄 오른쪽 */
+.fx-input-row{display:flex;align-items:center;gap:8px}
+.fx-input-row strong{margin-left:0;text-align:left;flex:0 0 auto}
+.fx-input-row .fx-rate{margin:0 0 0 auto;font-size:clamp(15px,1.8vw,19px);letter-spacing:-.5px;white-space:nowrap;text-align:right}
+.fx-input-row input{width:50%;flex:0 0 50%}
+
 </style>
 </head>
 <body>
@@ -106,7 +112,7 @@ footer{background:#292c27;color:#eeeae1;padding:34px 0;font-size:11px}.footer-in
 </nav>
 <div class="header-note">日本を旅しよう</div>
 </header>
-<div class="top-info-row"><section class="fx-section" aria-label="오늘의 엔화 환율"><div class="fx-panel"><div><div class="fx-kicker">JAPANESE YEN · KRW</div><div style="font-size:13px;font-weight:800;margin-top:7px">오늘의 엔화 환율</div><div class="fx-rate" id="fxRate">불러오는 중...</div><div class="fx-meta" id="fxMeta" aria-live="polite">최신 기준 환율 정보를 확인하고 있어요.</div></div><div class="fx-converter"><label for="yenAmount">엔화 간편 계산기</label><div class="fx-input-row"><input id="yenAmount" type="number" inputmode="decimal" min="0" step="1" value="100" aria-label="환산할 엔화 금액"><strong>JPY</strong></div><div class="fx-result" id="wonResult" aria-live="polite">원화 계산 중...</div><div class="fx-foot">1엔 기준 환율로 계산한 참고 금액입니다. 실제 카드 결제·환전 금액은 수수료와 우대율에 따라 달라질 수 있어요.</div></div></div></section>
+<div class="top-info-row"><section class="fx-section" aria-label="오늘의 엔화 환율"><div class="fx-panel"><div><div class="fx-kicker">JAPANESE YEN · KRW</div><div style="font-size:13px;font-weight:800;margin-top:7px">오늘의 엔화 환율</div><div class="fx-meta" id="fxMeta" aria-live="polite">최신 기준 환율 정보를 확인하고 있어요.</div></div><div class="fx-converter"><label for="yenAmount">엔화 간편 계산기</label><div class="fx-input-row"><input id="yenAmount" type="number" inputmode="decimal" min="0" step="1" value="100" aria-label="환산할 엔화 금액"><strong>JPY</strong><div class="fx-rate" id="fxRate">불러오는 중...</div></div><div class="fx-result" id="wonResult" aria-live="polite">원화 계산 중...</div><div class="fx-foot">1엔 기준 환율로 계산한 참고 금액입니다. 실제 카드 결제·환전 금액은 수수료와 우대율에 따라 달라질 수 있어요.</div></div></div></section>
 <a class="notice" href="/recovery.html" aria-label="일본 여행 시 회복용 꿀템 13가지 보기">
 <div><div class="notice-label">TRAVEL NOTE · 공지</div><div class="notice-title">일본 여행 시 회복용 꿀템 13가지</div></div><span class="notice-arrow">↗</span>
 </a></div>
