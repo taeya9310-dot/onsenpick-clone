@@ -30,6 +30,11 @@ footer{background:#292c27;color:#eeeae1;padding:34px 0;font-size:11px}.footer-in
 /* 엔화 계산기 회색 영역 가로폭 50% */
 .fx-converter{width:50%;justify-self:start}
 
+
+/* 환율 계산기와 바깥 패널 가로폭 추가 축소 */
+.fx-panel{width:25%;max-width:280px;grid-template-columns:1fr;gap:7px}
+.fx-converter{width:50%;min-width:0}
+@media(max-width:760px){.fx-panel{width:100%;max-width:none;grid-template-columns:1fr}.fx-converter{width:100%}}
 /* 환율 패널 세로 공간 추가 축소 */
 .fx-panel{grid-template-columns:.85fr 1.15fr;gap:10px;padding:9px 12px}
 .fx-rate{font-size:clamp(22px,2.8vw,28px);margin:4px 0 2px}
