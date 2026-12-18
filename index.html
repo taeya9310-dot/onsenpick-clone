@@ -73,11 +73,12 @@ footer{background:#292c27;color:#eeeae1;padding:34px 0;font-size:11px}.footer-in
 .top-info-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch;margin:12px 0 18px}
 .top-info-row .fx-section{padding:0;min-width:0}
 .top-info-row .fx-panel{width:100%;max-width:none;margin:0;padding:15px 17px}
-.top-info-row .notice{width:50%;min-width:0;justify-self:end;align-self:center;margin:0}
+.top-info-row .notice-stack{width:100%;min-width:0;display:grid;gap:10px;align-content:center}
+.top-info-row .notice{width:100%;min-width:0;justify-self:stretch;align-self:center;margin:0}
 .top-info-row .fx-rate{font-size:clamp(20px,2.4vw,25px);margin:6px 0 3px}
 @media(max-width:760px){
   .top-info-row{grid-template-columns:1fr;gap:10px}
-  .top-info-row .notice{width:50%;justify-self:end}
+  .top-info-row .notice{width:100%;justify-self:stretch}
   .top-info-row .fx-panel{width:100%;max-width:none}
 }
 @media(max-width:560px){
@@ -114,9 +115,14 @@ footer{background:#292c27;color:#eeeae1;padding:34px 0;font-size:11px}.footer-in
 <div class="header-note">日本を旅しよう</div>
 </header>
 <div class="top-info-row"><section class="fx-section" aria-label="오늘의 엔화 환율"><div class="fx-panel"><div><div class="fx-kicker">JAPANESE YEN · KRW</div><div style="font-size:13px;font-weight:800;margin-top:7px">오늘의 엔화 환율</div><div class="fx-rate" id="fxRate">불러오는 중...</div><div class="fx-meta" id="fxMeta" aria-live="polite">최신 기준 환율 정보를 확인하고 있어요.</div></div><div class="fx-converter"><label for="yenAmount">엔화 간편 계산기</label><div class="fx-input-row"><input id="yenAmount" type="number" inputmode="decimal" min="0" step="1" value="100" aria-label="환산할 엔화 금액"><strong>JPY</strong><div class="fx-result" id="wonResult" aria-live="polite">원화 계산 중...</div></div><div class="fx-foot">1엔 기준 환율로 계산한 참고 금액입니다. 실제 카드 결제·환전 금액은 수수료와 우대율에 따라 달라질 수 있어요.</div></div></div></section>
+<div class="notice-stack">
 <a class="notice" href="/recovery.html" aria-label="일본 여행 시 회복용 꿀템 13가지 보기">
 <div><div class="notice-label">TRAVEL NOTE · 공지</div><div class="notice-title">일본 여행 시 회복용 꿀템 13가지</div></div><span class="notice-arrow">↗</span>
-</a></div>
+</a>
+<div class="notice" aria-label="일본여행 Tax - Refund 세금 환급 방법 공지">
+<div><div class="notice-label">TRAVEL NOTE · 공지</div><div class="notice-title">[ 일본여행 Tax - Refund(세금 환급) 방법 ]</div></div><span class="notice-arrow">✦</span>
+</div>
+</div></div>
 <main>
 <section class="hero" aria-label="Tabi 소개">
 <div class="hero-image"><img src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=2400&q=90" alt="일본 교토의 전통 거리 풍경"></div>
