@@ -45,6 +45,18 @@ footer{background:#292c27;color:#eeeae1;padding:34px 0;font-size:11px}.footer-in
 .fx-foot{font-size:9px;margin-top:4px;line-height:1.4}
 @media(max-width:760px){.fx-panel{grid-template-columns:1fr;gap:7px;padding:9px 12px}}
 
+/* 환율 UI 크기 균형 조정: 바깥 패널은 소폭 확대, 회색 계산기는 가로 전체 사용 */
+.fx-panel{width:32%;max-width:360px;padding:13px 15px;gap:10px}
+.fx-converter{width:100%;padding:10px 12px}
+.fx-rate{font-size:clamp(24px,3vw,31px);margin:6px 0 3px}
+.fx-input-row input{height:40px}
+.fx-result{font-size:18px;margin-top:7px}
+.fx-foot{font-size:10px;line-height:1.5;margin-top:5px}
+@media(max-width:760px){
+  .fx-panel{width:100%;max-width:none;padding:13px 15px;gap:10px}
+  .fx-converter{width:100%;padding:10px 12px}
+}
+
 </style>
 </head>
 <body>
