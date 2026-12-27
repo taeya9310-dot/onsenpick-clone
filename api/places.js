@@ -3,8 +3,6 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   const token = process.env.NOTION_API_KEY;
-  const configuredDataSourceId = process.env.NOTION_DATA_SOURCE_ID;
-  const databaseId = process.env.NOTION_DATABASE_ID || '429bd022-a005-4ab5-a411-1ee8c4c085c7';
   if (!token) return res.status(503).json({ error: 'Notion integration is not configured: NOTION_API_KEY is missing' });
 
   const text = (items) => (items || []).map(x => x.plain_text || x.text?.content || '').join('');
@@ -20,16 +18,8 @@ export default async function handler(req, res) {
   };
 
   try {
-    let dataSourceId = configuredDataSourceId;
-    if (!dataSourceId) {
-      const databaseResponse = await fetch(`https://api.notion.com/v1/databases/${databaseId}`, {
-        headers: { Authorization: `Bearer ${token}`, 'Notion-Version': '2025-09-03' }
-      });
-      const database = await databaseResponse.json();
-      if (!databaseResponse.ok) return res.status(databaseResponse.status).json({ error: `Unable to retrieve Notion database: ${database.message || 'Unknown Notion API error'}` });
-      dataSourceId = database.data_sources?.[0]?.id;
-      if (!dataSourceId) return res.status(500).json({ error: 'No Notion data source is connected to the configured database' });
-    }
+    // 'Taeya_Log 리스트' 데이터베이스의 데이터 소스 ID. 데이터베이스를 새로 만들면 이 줄을 바꿔요.
+    const dataSourceId = '4438c7ea-e0ca-8002-95d4-000ba5156371';
     const places = [];
     let cursor;
     do {
@@ -52,12 +42,13 @@ export default async function handler(req, res) {
         places.push({
           id: page.id.replace(/-/g, ''),
           name,
-          region: value(p['지역']),
+          region: value(p['도시']) || '도시 미입력',   // 도시 (사이트의 큰 구분)
+          district: value(p['지역']),                 // 지역구·동네
           category: value(p['대분류']),
           subcategory: value(p['중분류']),
           minorCategory: value(p['소분류']),
           note: value(p['메모']),
-          map: value(p['구글맵']),
+          map: value(p['구글맵링크']) || value(p['구글맵']),
           notion: page.url || '',
           photo: value(p['사진']),
           tags: value(p['태그']),
